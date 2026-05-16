@@ -17,7 +17,8 @@ export default {
       },
       fontFamily: {
         aboreto: ['Aboreto', 'serif'],
-        inter: ['Inter', 'sans-serif'],
+        arimo: ['Arimo', 'sans-serif'],
+        inter: ['Arimo', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease forwards',

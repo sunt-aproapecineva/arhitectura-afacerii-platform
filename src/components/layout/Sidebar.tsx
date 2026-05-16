@@ -1,136 +1,100 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, LogOut, ChevronRight } from 'lucide-react';
+import { Lock, CheckCircle2, LogOut } from 'lucide-react';
 import { MODULES } from '../../lib/data';
 import { useProgress } from '../../hooks/useProgress';
 import { useAuthContext } from '../../context/AuthContext';
-import { ProgressBar } from '../ui/ProgressBar';
+import { TariffBadge } from '../ui/TariffBadge';
+import { TelegramButton } from '../ui/TelegramButton';
+import { Tariff } from '../../lib/types';
 
 interface SidebarProps {
-  open?: boolean;
   onClose?: () => void;
-  mobile?: boolean;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
-  open = true,
-  onClose,
-  mobile = false,
-}) => {
+export const Sidebar: React.FC<SidebarProps> = ({ onClose }) => {
   const { getModuleProgress, isModuleLocked } = useProgress();
   const { user, logout } = useAuthContext();
   const navigate = useNavigate();
+  const initial = (user?.full_name || user?.email || 'U').charAt(0).toUpperCase();
+  const tariff = (user?.tariff || 'student') as Tariff;
 
-  const initial = user?.full_name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || 'U';
-
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
-
-  const sidebarContent = (
-    <div
-      className="flex flex-col h-full"
-      style={{
-        background: 'var(--glass)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
-        borderRight: '1px solid var(--border)',
-      }}
-    >
-      {/* Brand */}
-      <div className="px-5 py-5 flex items-center gap-3">
-        <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{ background: 'var(--accent-dark)' }}
-        >
-          <span className="font-aboreto text-sm" style={{ color: 'var(--accent)' }}>
-            AA
-          </span>
-        </div>
-        <div>
-          <p className="font-aboreto text-xs tracking-widest" style={{ color: 'var(--fg)' }}>
-            ARHITECTURA
-          </p>
-          <p className="font-aboreto text-xs tracking-widest" style={{ color: 'var(--muted)' }}>
-            AFACERII
-          </p>
+  return (
+    <div style={{
+      height: '100%', display: 'flex', flexDirection: 'column',
+      background: 'var(--sidebar-bg)',
+      borderRight: '1px solid var(--border)',
+    }}>
+      {/* Logo */}
+      <div style={{ padding: '20px 16px 16px', borderBottom: '1px solid var(--border)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{
+            width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'linear-gradient(135deg, #1A5C38, #0f3d22)',
+            boxShadow: '0 2px 8px rgba(26,92,56,0.4)',
+          }}>
+            <span className="font-aboreto" style={{ fontSize: 11, color: '#C4F0E4', letterSpacing: 1 }}>AA</span>
+          </div>
+          <div>
+            <div className="font-aboreto" style={{ fontSize: 10, letterSpacing: '0.12em', color: 'var(--fg)', lineHeight: 1.3 }}>ARHITECTURA</div>
+            <div className="font-aboreto" style={{ fontSize: 10, letterSpacing: '0.12em', color: 'var(--fg-3)', lineHeight: 1.3 }}>AFACERII</div>
+          </div>
         </div>
       </div>
 
-      {/* Module list */}
-      <nav className="flex-1 overflow-y-auto px-3 py-2">
-        <p className="px-2 mb-2 text-[10px] tracking-[0.15em] uppercase font-medium" style={{ color: 'var(--muted)' }}>
+      {/* Module nav */}
+      <nav style={{ flex: 1, overflowY: 'auto', padding: '12px 8px' }}>
+        <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--fg-3)', padding: '4px 8px 8px' }}>
           Curriculum
-        </p>
+        </div>
         {MODULES.map((mod, idx) => {
           const progress = getModuleProgress(mod.id);
           const locked = isModuleLocked(idx);
-
+          const done = progress === 100;
           return (
             <NavLink
               key={mod.id}
               to={`/module/${mod.id}`}
-              onClick={mobile ? onClose : undefined}
-              className={({ isActive }) =>
-                `group flex items-start gap-2 px-3 py-2.5 rounded-xl mb-1 transition-all relative overflow-hidden ${
-                  locked
-                    ? 'opacity-50 pointer-events-none'
-                    : isActive
-                    ? 'bg-[var(--accent)]/10 border border-[var(--accent)]/20'
-                    : 'hover:bg-[var(--glass)]'
-                }`
-              }
+              onClick={onClose}
+              style={({ isActive }) => ({
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: '7px 10px', borderRadius: 8, marginBottom: 2,
+                cursor: locked ? 'not-allowed' : 'pointer',
+                opacity: locked ? 0.45 : 1,
+                pointerEvents: locked ? 'none' : 'auto',
+                background: isActive ? 'var(--accent-dim)' : 'transparent',
+                border: isActive ? '1px solid rgba(196,240,228,0.18)' : '1px solid transparent',
+                transition: 'all 0.15s',
+                textDecoration: 'none',
+              })}
             >
               {({ isActive }) => (
                 <>
-                  {isActive && (
-                    <div
-                      className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full"
-                      style={{ background: 'var(--accent)' }}
-                    />
-                  )}
-                  {/* Ghost number */}
-                  <div
-                    className="absolute right-2 top-1 font-aboreto text-3xl font-bold select-none pointer-events-none"
-                    style={{ color: 'var(--border)', lineHeight: 1 }}
-                  >
-                    {mod.order_index}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1 mb-0.5">
-                      <span
-                        className="text-[10px] tracking-wider"
-                        style={{
-                          color: isActive ? 'var(--accent)' : 'var(--muted)',
-                        }}
-                      >
-                        {mod.etapa}
+                  <div style={{
+                    width: 22, height: 22, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                    background: done ? 'rgba(74,222,128,0.15)' : isActive ? 'var(--accent-dim)' : 'var(--bg-3)',
+                    border: `1px solid ${done ? 'rgba(74,222,128,0.3)' : isActive ? 'rgba(196,240,228,0.25)' : 'var(--border)'}`,
+                  }}>
+                    {locked ? (
+                      <Lock size={10} style={{ color: 'var(--fg-3)' }} />
+                    ) : done ? (
+                      <CheckCircle2 size={11} style={{ color: '#4ade80' }} />
+                    ) : (
+                      <span className="font-aboreto" style={{ fontSize: 9, color: isActive ? 'var(--accent)' : 'var(--fg-3)', lineHeight: 1 }}>
+                        {idx}
                       </span>
-                      {locked && (
-                        <Lock size={10} style={{ color: 'var(--muted)' }} />
-                      )}
-                    </div>
-                    <p
-                      className="text-sm font-medium truncate"
-                      style={{
-                        color: isActive ? 'var(--fg)' : 'var(--muted)',
-                      }}
-                    >
-                      {mod.title}
-                    </p>
-                    <ProgressBar value={progress} height={2} className="mt-1.5" />
+                    )}
                   </div>
-
-                  {!locked && (
-                    <ChevronRight
-                      size={14}
-                      className={`flex-shrink-0 mt-1 transition-opacity ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-50'}`}
-                      style={{ color: 'var(--accent)' }}
-                    />
-                  )}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: isActive ? 600 : 400, color: isActive ? 'var(--fg)' : 'var(--fg-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {mod.title}
+                    </div>
+                    {!locked && progress > 0 && (
+                      <div style={{ height: 2, background: 'var(--border)', borderRadius: 1, marginTop: 3 }}>
+                        <div style={{ height: '100%', width: `${progress}%`, background: done ? '#4ade80' : 'var(--accent)', borderRadius: 1, transition: 'width 0.6s ease' }} />
+                      </div>
+                    )}
+                  </div>
                 </>
               )}
             </NavLink>
@@ -138,68 +102,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
-      {/* User info + logout */}
-      <div className="p-3 border-t" style={{ borderColor: 'var(--border)' }}>
-        <div className="flex items-center gap-2 px-2 py-1.5 rounded-xl">
-          <div
-            className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
-            style={{ background: 'var(--accent-dark)', color: 'var(--accent)' }}
-          >
-            {initial}
+      {/* Telegram */}
+      <div style={{ padding: '8px 16px', borderTop: '1px solid var(--border)' }}>
+        <TelegramButton compact />
+      </div>
+
+      {/* User footer */}
+      <div style={{ padding: '10px 8px 12px', borderTop: '1px solid var(--border)' }}>
+        <div style={{ padding: '8px 10px', borderRadius: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+            <div style={{
+              width: 28, height: 28, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'linear-gradient(135deg, #1A5C38, #0f3d22)', color: '#C4F0E4', fontSize: 11, fontWeight: 700, flexShrink: 0,
+            }}>
+              {initial}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {user?.full_name || 'Utilizator'}
+              </div>
+              <div style={{ fontSize: 10, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {user?.email}
+              </div>
+            </div>
+            <button
+              onClick={async () => { await logout(); navigate('/login'); }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-3)', padding: 4, borderRadius: 6, display: 'flex', alignItems: 'center', transition: 'color 0.15s', flexShrink: 0 }}
+              onMouseEnter={e => (e.currentTarget.style.color = '#f87171')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'var(--fg-3)')}
+            >
+              <LogOut size={14} />
+            </button>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium truncate" style={{ color: 'var(--fg)' }}>
-              {user?.full_name || 'Utilizator'}
-            </p>
-            <p className="text-[10px] truncate" style={{ color: 'var(--muted)' }}>
-              {user?.email}
-            </p>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="p-1.5 rounded-lg hover:bg-red-500/10 text-[var(--muted)] hover:text-red-400 transition-colors"
-            title="Deconectare"
-          >
-            <LogOut size={14} />
-          </button>
+          <TariffBadge tariff={tariff} compact />
         </div>
       </div>
-    </div>
-  );
-
-  if (mobile) {
-    return (
-      <AnimatePresence>
-        {open && (
-          <>
-            {/* Overlay */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-40 bg-black/60 md:hidden"
-              onClick={onClose}
-            />
-            {/* Sidebar panel */}
-            <motion.div
-              initial={{ x: -280 }}
-              animate={{ x: 0 }}
-              exit={{ x: -280 }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed left-0 top-0 bottom-0 z-50 w-[280px] md:hidden"
-            >
-              {sidebarContent}
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    );
-  }
-
-  return (
-    <div className="hidden md:flex flex-col w-[260px] flex-shrink-0 h-screen sticky top-0">
-      {sidebarContent}
     </div>
   );
 };

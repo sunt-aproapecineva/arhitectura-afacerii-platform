@@ -1,12 +1,21 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, MockUser } from '../lib/types';
+import { User, MockUser, WhitelistEntry, Tariff } from '../lib/types';
 import { supabase, isMockMode } from '../lib/supabase';
-import { MOCK_WHITELIST, MOCK_ADMIN } from '../lib/data';
+import { MOCK_WHITELIST_ENTRIES, MOCK_ADMIN } from '../lib/data';
+import { logActivity } from '../lib/activity';
+
+async function detectCountry(): Promise<{ country: string; city: string }> {
+  try {
+    const r = await fetch('https://ipapi.co/json/');
+    const d = await r.json();
+    return { country: d.country_name || d.country || 'Necunoscut', city: d.city || '' };
+  } catch { return { country: 'Necunoscut', city: '' }; }
+}
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<{ error: string | null }>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<{ error: string | null }>;
   register: (
     email: string,
     password: string,
@@ -29,15 +38,21 @@ export const useAuthContext = () => useContext(AuthContext);
 
 // --- Mock helpers ---
 const STORAGE_USER_KEY = 'aa_user';
+const STORAGE_USER_EXPIRES_KEY = 'aa_user_expires';
 const STORAGE_USERS_KEY = 'aa_users';
-const STORAGE_WHITELIST_KEY = 'aa_whitelist';
+const STORAGE_WHITELIST_ENTRIES_KEY = 'aa_whitelist_entries';
+const REMEMBER_ME_HOURS = 12;
 
-function getWhitelist(): string[] {
+export function getWhitelist(): WhitelistEntry[] {
   try {
-    const stored = localStorage.getItem(STORAGE_WHITELIST_KEY);
-    if (stored) return JSON.parse(stored);
+    const stored = localStorage.getItem(STORAGE_WHITELIST_ENTRIES_KEY);
+    if (stored) return JSON.parse(stored) as WhitelistEntry[];
   } catch {}
-  return [...MOCK_WHITELIST];
+  return [...MOCK_WHITELIST_ENTRIES];
+}
+
+export function saveWhitelistEntries(entries: WhitelistEntry[]) {
+  localStorage.setItem(STORAGE_WHITELIST_ENTRIES_KEY, JSON.stringify(entries));
 }
 
 function getStoredUsers(): MockUser[] {
@@ -58,10 +73,34 @@ function hashPassword(password: string): string {
 
 function getCurrentMockUser(): User | null {
   try {
+    // Session-only login (no remember me)
+    const session = sessionStorage.getItem(STORAGE_USER_KEY);
+    if (session) return JSON.parse(session);
+    // Remember-me login (check expiry)
     const stored = localStorage.getItem(STORAGE_USER_KEY);
-    if (stored) return JSON.parse(stored);
+    if (stored) {
+      const expires = localStorage.getItem(STORAGE_USER_EXPIRES_KEY);
+      if (!expires || Date.now() < Number(expires)) {
+        return JSON.parse(stored);
+      }
+      // Expired
+      localStorage.removeItem(STORAGE_USER_KEY);
+      localStorage.removeItem(STORAGE_USER_EXPIRES_KEY);
+    }
   } catch {}
   return null;
+}
+
+function persistMockUser(user: User, rememberMe: boolean) {
+  if (rememberMe) {
+    localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
+    localStorage.setItem(STORAGE_USER_EXPIRES_KEY, String(Date.now() + REMEMBER_ME_HOURS * 3600 * 1000));
+    sessionStorage.removeItem(STORAGE_USER_KEY);
+  } else {
+    sessionStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
+    localStorage.removeItem(STORAGE_USER_KEY);
+    localStorage.removeItem(STORAGE_USER_EXPIRES_KEY);
+  }
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -94,6 +133,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
             email: session.user.email!,
             full_name: session.user.user_metadata?.full_name || '',
             role: session.user.user_metadata?.role || 'student',
+            tariff: (session.user.user_metadata?.tariff as Tariff) || 'student',
             created_at: session.user.created_at,
           });
         }
@@ -109,6 +149,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
             email: session.user.email!,
             full_name: session.user.user_metadata?.full_name || '',
             role: session.user.user_metadata?.role || 'student',
+            tariff: (session.user.user_metadata?.tariff as Tariff) || 'student',
             created_at: session.user.created_at,
           });
         } else {
@@ -122,7 +163,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const login = async (
     email: string,
-    password: string
+    password: string,
+    rememberMe = false
   ): Promise<{ error: string | null }> => {
     if (isMockMode) {
       const users = getStoredUsers();
@@ -134,9 +176,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!found) {
         return { error: 'Email sau parolă incorectă.' };
       }
+      const { country, city } = await detectCountry();
+      const last_login = new Date().toISOString();
       const { password_hash: _, ...userWithoutHash } = found;
-      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(userWithoutHash));
-      setUser(userWithoutHash);
+      const updatedUser: User = { ...userWithoutHash, country, city, last_login };
+
+      // Update user in users list
+      const allUsers = getStoredUsers();
+      const userIdx = allUsers.findIndex(u => u.id === found.id);
+      if (userIdx !== -1) {
+        allUsers[userIdx] = { ...allUsers[userIdx], country, city, last_login };
+        saveUsers(allUsers);
+      }
+
+      persistMockUser(updatedUser, rememberMe);
+      setUser(updatedUser);
+
+      logActivity({
+        userId: found.id,
+        userEmail: found.email,
+        userName: found.full_name,
+        type: 'login',
+        label: `${found.full_name} s-a conectat`,
+        data: { tariff: found.tariff },
+        country,
+        city,
+      });
+
       return { error: null };
     } else {
       const { error } = await supabase!.auth.signInWithPassword({
@@ -154,7 +220,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   ): Promise<{ error: string | null }> => {
     if (isMockMode) {
       const whitelist = getWhitelist();
-      if (!whitelist.includes(email.toLowerCase())) {
+      const whitelistEntry = whitelist.find(
+        (e) => e.email.toLowerCase() === email.toLowerCase()
+      );
+      if (!whitelistEntry) {
         return {
           error:
             'Adresa de email nu este în lista de acces. Contactează administratorul.',
@@ -169,11 +238,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         return { error: 'Există deja un cont cu această adresă de email.' };
       }
 
+      const isAdmin = email.toLowerCase() === MOCK_ADMIN.email;
+      const tariff: Tariff = isAdmin ? MOCK_ADMIN.tariff : whitelistEntry.tariff;
+
       const newUser: MockUser = {
         id: `user-${Date.now()}`,
         email: email.toLowerCase(),
         full_name: fullName,
-        role: email.toLowerCase() === MOCK_ADMIN.email ? 'admin' : 'student',
+        role: isAdmin ? 'admin' : 'student',
+        tariff,
         created_at: new Date().toISOString(),
         password_hash: hashPassword(password),
       };
@@ -182,8 +255,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       saveUsers(users);
 
       const { password_hash: _, ...userWithoutHash } = newUser;
-      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(userWithoutHash));
+      persistMockUser(userWithoutHash, false);
       setUser(userWithoutHash);
+
+      logActivity({
+        userId: newUser.id,
+        userEmail: newUser.email,
+        userName: newUser.full_name,
+        type: 'platform_register',
+        label: `${newUser.full_name} s-a înregistrat`,
+        data: { tariff: newUser.tariff, role: newUser.role },
+      });
+
       return { error: null };
     } else {
       const { error } = await supabase!.auth.signUp({
@@ -198,6 +281,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const logout = async () => {
     if (isMockMode) {
       localStorage.removeItem(STORAGE_USER_KEY);
+      localStorage.removeItem(STORAGE_USER_EXPIRES_KEY);
+      sessionStorage.removeItem(STORAGE_USER_KEY);
       setUser(null);
     } else {
       await supabase?.auth.signOut();

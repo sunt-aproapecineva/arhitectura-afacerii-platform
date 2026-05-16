@@ -17,11 +17,15 @@ import { Register } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
 import { ModulePage } from './pages/ModulePage';
 import { LessonPage } from './pages/LessonPage';
+import { OnboardingQuiz } from './pages/OnboardingQuiz';
+import { OnboardingWizard } from './pages/OnboardingWizard';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AdminUsers } from './pages/admin/AdminUsers';
 import { AdminLessons } from './pages/admin/AdminLessons';
 import { AdminProgress } from './pages/admin/AdminProgress';
+import { AdminStudentProfile } from './pages/admin/AdminStudentProfile';
+import { AdminActivity } from './pages/admin/AdminActivity';
 
 // Page transition wrapper
 const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -35,6 +39,25 @@ const PageTransition: React.FC<{ children: React.ReactNode }> = ({ children }) =
     {children}
   </motion.div>
 );
+
+// Onboarding guard — per-user quiz/wizard check
+const OnboardingGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading } = useAuthContext();
+  // Wait for auth to resolve before deciding
+  if (loading) return null;
+  // Admins always skip onboarding
+  if (user?.role === 'admin') return <>{children}</>;
+  // Per-user keys (fallback to global for backwards compat)
+  const quizDone = user
+    ? !!localStorage.getItem(`aa_quiz_done_${user.id}`)
+    : false;
+  const wizardDone = user
+    ? !!localStorage.getItem(`aa_wizard_done_${user.id}`)
+    : false;
+  if (!wizardDone) return <Navigate to="/welcome" replace />;
+  if (!quizDone) return <Navigate to="/quiz" replace />;
+  return <>{children}</>;
+};
 
 // Animated routes
 const AnimatedRoutes: React.FC = () => {
@@ -73,12 +96,42 @@ const AnimatedRoutes: React.FC = () => {
         <Route
           path="/register"
           element={
+            <PageTransition>
+              <Register />
+            </PageTransition>
+          }
+        />
+
+        {/* Onboarding routes — full screen, no Layout */}
+        <Route
+          path="/quiz"
+          element={
             user ? (
-              <Navigate to="/dashboard" replace />
+              localStorage.getItem(`aa_quiz_done_${user.id}`) ? (
+                <Navigate to="/dashboard" replace />
+              ) : (
+                <PageTransition>
+                  <OnboardingQuiz />
+                </PageTransition>
+              )
             ) : (
-              <PageTransition>
-                <Register />
-              </PageTransition>
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+        <Route
+          path="/welcome"
+          element={
+            user ? (
+              localStorage.getItem(`aa_wizard_done_${user.id}`) ? (
+                <Navigate to="/dashboard" replace />
+              ) : (
+                <PageTransition>
+                  <OnboardingWizard />
+                </PageTransition>
+              )
+            ) : (
+              <Navigate to="/login" replace />
             )
           }
         />
@@ -94,25 +147,31 @@ const AnimatedRoutes: React.FC = () => {
           <Route
             path="dashboard"
             element={
-              <PageTransition>
-                <Dashboard />
-              </PageTransition>
+              <OnboardingGuard>
+                <PageTransition>
+                  <Dashboard />
+                </PageTransition>
+              </OnboardingGuard>
             }
           />
           <Route
             path="module/:id"
             element={
-              <PageTransition>
-                <ModulePage />
-              </PageTransition>
+              <OnboardingGuard>
+                <PageTransition>
+                  <ModulePage />
+                </PageTransition>
+              </OnboardingGuard>
             }
           />
           <Route
             path="lesson/:id"
             element={
-              <PageTransition>
-                <LessonPage />
-              </PageTransition>
+              <OnboardingGuard>
+                <PageTransition>
+                  <LessonPage />
+                </PageTransition>
+              </OnboardingGuard>
             }
           />
         </Route>
@@ -153,6 +212,22 @@ const AnimatedRoutes: React.FC = () => {
             element={
               <PageTransition>
                 <AdminProgress />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="student/:userId"
+            element={
+              <PageTransition>
+                <AdminStudentProfile />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="activity"
+            element={
+              <PageTransition>
+                <AdminActivity />
               </PageTransition>
             }
           />

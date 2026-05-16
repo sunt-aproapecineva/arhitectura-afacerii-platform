@@ -1,4 +1,96 @@
-import { Module } from './types';
+import { Module, User, WhitelistEntry } from './types';
+
+export type EventType = 'zoom' | 'workshop';
+
+export interface LiveEvent {
+  id: string;
+  title: string;
+  type: EventType;
+  date: string;
+  time: string;
+  duration: string;
+  description: string;
+  workshopThemes?: string[];
+}
+
+export const LIVE_EVENTS: LiveEvent[] = [
+  {
+    id: 'ev-1',
+    type: 'zoom',
+    title: 'Zoom de Grup #1 · Victor Morar',
+    date: '2026-05-21',
+    time: '19:00',
+    duration: '90 min',
+    description: 'Sesiune live de grup. Prezentare, întrebări, dialog deschis între participanți și Victor Morar.',
+  },
+  {
+    id: 'ev-2',
+    type: 'workshop',
+    title: 'Workshop Tematic #1',
+    date: '2026-05-29',
+    time: '19:00',
+    duration: '90 min',
+    description: 'Workshop interactiv. Victor prezintă în detaliu tema aleasă de grup.',
+    workshopThemes: ['Tema #1', 'Tema #2', 'Tema #3', 'Tema #4', 'Tema #5'],
+  },
+  {
+    id: 'ev-3',
+    type: 'zoom',
+    title: 'Zoom de Grup #2 · Victor Morar',
+    date: '2026-06-04',
+    time: '19:00',
+    duration: '90 min',
+    description: 'Sesiune live de grup. Discutăm progresul, blocajele și pașii următori.',
+  },
+  {
+    id: 'ev-4',
+    type: 'workshop',
+    title: 'Workshop Tematic #2',
+    date: '2026-06-12',
+    time: '19:00',
+    duration: '90 min',
+    description: 'Workshop interactiv pe tema aleasă de participanți.',
+    workshopThemes: ['Tema #1', 'Tema #2', 'Tema #3', 'Tema #4', 'Tema #5'],
+  },
+  {
+    id: 'ev-5',
+    type: 'zoom',
+    title: 'Zoom de Grup #3 · Victor Morar',
+    date: '2026-06-18',
+    time: '19:00',
+    duration: '90 min',
+    description: 'Sesiune live de grup. Review etape, feedback individual.',
+  },
+  {
+    id: 'ev-6',
+    type: 'workshop',
+    title: 'Workshop Tematic #3',
+    date: '2026-06-26',
+    time: '19:00',
+    duration: '90 min',
+    description: 'Workshop interactiv. Tema aleasă de grup, prezentare extinsă.',
+    workshopThemes: ['Tema #1', 'Tema #2', 'Tema #3', 'Tema #4', 'Tema #5'],
+  },
+  {
+    id: 'ev-7',
+    type: 'zoom',
+    title: 'Zoom de Grup #4 · Victor Morar',
+    date: '2026-07-02',
+    time: '19:00',
+    duration: '90 min',
+    description: 'Sesiune live de grup. Pregătire finală și recepție.',
+  },
+  {
+    id: 'ev-8',
+    type: 'workshop',
+    title: 'Workshop Tematic #4 · Final',
+    date: '2026-07-10',
+    time: '19:00',
+    duration: '90 min',
+    description: 'Workshop final. Recepție, prezentare dosare, certificare.',
+    workshopThemes: ['Tema #1', 'Tema #2', 'Tema #3', 'Tema #4', 'Tema #5'],
+  },
+];
 
 export const MODULES: Module[] = [
   {
@@ -10,6 +102,7 @@ export const MODULES: Module[] = [
     order_index: 0,
     etapa: 'Etapa 0',
     saptamana: 'Săptămâna 0',
+    unlockDate: '2026-05-18',
     deliverable:
       'Raport diagnostic de 1–2 pagini + Plan personalizat pe 8 săptămâni. Fără acest raport nu se intră în Etapa 1.',
     lessons: [
@@ -74,6 +167,7 @@ export const MODULES: Module[] = [
     order_index: 1,
     etapa: 'Etapa 1',
     saptamana: 'Săptămâna 1',
+    unlockDate: '2026-05-25',
     deliverable:
       'Manifestul Fundației — 1 pagină A4. Imprimat și pus pe perete în birou. Devine documentul-mamă al afacerii.',
     lessons: [
@@ -166,6 +260,7 @@ export const MODULES: Module[] = [
     order_index: 2,
     etapa: 'Etapa 2',
     saptamana: 'Săptămâna 2',
+    unlockDate: '2026-06-01',
     deliverable:
       'Pachetul Structurii: 2 organigrame + fișe de rol pentru 3 poziții pilot + matrice decizională.',
     lessons: [
@@ -242,6 +337,7 @@ export const MODULES: Module[] = [
     order_index: 3,
     etapa: 'Etapa 3',
     saptamana: 'Săptămânile 3–4',
+    unlockDate: '2026-06-08',
     deliverable:
       'Mapa de Operare: minimum 2 procese cheie documentate complet + 1 instrucțiune testată de altcineva.',
     lessons: [
@@ -346,6 +442,7 @@ export const MODULES: Module[] = [
     order_index: 4,
     etapa: 'Etapa 4',
     saptamana: 'Săptămâna 5',
+    unlockDate: '2026-06-22',
     deliverable:
       'Sistemul de Control: tablou de bord gata + format raport săptămânal + ritm fix + rezultatul testului de 2 zile.',
     lessons: [
@@ -430,6 +527,7 @@ export const MODULES: Module[] = [
     order_index: 5,
     etapa: 'Etapa 5',
     saptamana: 'Săptămânile 6–7',
+    unlockDate: '2026-06-29',
     deliverable:
       'Dovada Delegării Reale: 1 proces complet predat + acord de responsabilitate semnat de ambele părți + jurnalul primelor 2 săptămâni.',
     lessons: [
@@ -534,6 +632,7 @@ export const MODULES: Module[] = [
     order_index: 6,
     etapa: 'Etapa 6',
     saptamana: 'Săptămâna 8',
+    unlockDate: '2026-07-06',
     deliverable:
       'Dosarul Complet "Arhitectura Afacerii Mele" — toate livrabilele etapelor 0–6 compilate.',
     lessons: [
@@ -623,15 +722,19 @@ export const MODULES: Module[] = [
   },
 ];
 
-export const MOCK_WHITELIST = [
-  'babaradumi@gmail.com',
-  'victor@arhitecturaafacerii.ro',
+export const MOCK_WHITELIST_ENTRIES: WhitelistEntry[] = [
+  { email: 'babaradumi@gmail.com', tariff: 'arhitect' },
+  { email: 'victor@arhitecturaafacerii.ro', tariff: 'arhitect' },
 ];
 
-export const MOCK_ADMIN: import('./types').User = {
+// Keep for backwards compatibility
+export const MOCK_WHITELIST: string[] = MOCK_WHITELIST_ENTRIES.map(e => e.email);
+
+export const MOCK_ADMIN: User = {
   id: 'admin-1',
   email: 'babaradumi@gmail.com',
   full_name: 'Admin',
   role: 'admin',
+  tariff: 'arhitect',
   created_at: new Date().toISOString(),
 };

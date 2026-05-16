@@ -108,6 +108,15 @@ export function useProgress() {
     [isCompleted]
   );
 
+  const getModuleCompletedCount = useCallback(
+    (moduleId: string) => {
+      const mod = MODULES.find((m) => m.id === moduleId);
+      if (!mod) return 0;
+      return mod.lessons.filter((l) => isCompleted(l.id)).length;
+    },
+    [isCompleted]
+  );
+
   const getOverallProgress = useCallback(() => {
     const allLessons = MODULES.flatMap((m) => m.lessons);
     const total = allLessons.length;
@@ -117,13 +126,28 @@ export function useProgress() {
   }, [isCompleted]);
 
   const isModuleLocked = useCallback(
-    (moduleIndex: number) => {
+    (moduleIndex: number): boolean => {
+      const mod = MODULES[moduleIndex];
+      if (!mod) return true;
+
+      // Check date-based unlock
+      if (mod.unlockDate) {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const unlock = new Date(mod.unlockDate);
+        unlock.setHours(0, 0, 0, 0);
+        if (today < unlock) return true;
+      }
+
+      // Module 0 is always open if date is OK
       if (moduleIndex === 0) return false;
+
+      // Check progress-based unlock
       const prevModule = MODULES[moduleIndex - 1];
       if (!prevModule) return false;
-      return !prevModule.lessons.some((l) => isCompleted(l.id));
+      return getModuleCompletedCount(prevModule.id) === 0;
     },
-    [isCompleted]
+    [getModuleCompletedCount]
   );
 
   const getCompletedLessonsCount = useCallback(() => {

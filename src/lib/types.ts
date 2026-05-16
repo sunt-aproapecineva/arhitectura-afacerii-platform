@@ -1,9 +1,24 @@
+export type Tariff = 'student' | 'designer' | 'arhitect';
+
 export interface User {
   id: string;
   email: string;
   full_name: string;
   role: 'student' | 'admin';
+  tariff: Tariff;
   created_at: string;
+  country?: string;
+  city?: string;
+  last_login?: string;
+}
+
+export interface MockUser extends User {
+  password_hash: string;
+}
+
+export interface WhitelistEntry {
+  email: string;
+  tariff: Tariff;
 }
 
 export interface Module {
@@ -14,6 +29,7 @@ export interface Module {
   order_index: number;
   etapa: string;
   saptamana: string;
+  unlockDate?: string;
   lessons: Lesson[];
   exercises: Exercise[];
   deliverable: string;
@@ -43,8 +59,4 @@ export interface Progress {
   user_id: string;
   lesson_id: string;
   completed_at: string;
-}
-
-export interface MockUser extends User {
-  password_hash: string;
 }
